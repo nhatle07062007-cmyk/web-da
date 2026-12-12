@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Mô phỏng CLT{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="container">
+    <p class="eyebrow">LẬP TRÌNH PYTHON NÂNG CAO</p>
+    <h1>Định lí Giới hạn Trung tâm</h1>
+    <p>Quan sát phân phối của trung bình mẫu khi n tăng.</p>
+  </div>
+</header>
+<main class="container grid-clt">
+  <section class="card">
+    <h2>Video mô phỏng</h2>
+    <video controls playsinline preload="metadata"
+           aria-label="Video mo phong dinh li gioi han trung tam">
+      <source src="{{ url_for('static', path='/video/clt_simulation.mp4') }}" type="video/mp4">
+      Trình duyệt của bạn không hỗ trợ video HTML5.
+    </video>
+  </section>
+  <aside class="card">
+    <h2>Cách quan sát</h2>
+    <ol>
+      <li>So sánh các kích thước mẫu n.</li>
+      <li>Quan sát histogram của trung bình mẫu.</li>
+      <li>Đánh giá xu hướng tiến về dạng chuông.</li>
+    </ol>
+  </aside>
+</main>
+{% endblock %}

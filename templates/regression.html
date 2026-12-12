@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Dự đoán Điểm thi{% endblock %}
+{% block content %}
+<main class="container" style="padding-block: 1.5rem 2.5rem; max-width: 720px;">
+  <div class="card">
+    <h1>Dự đoán điểm thi (Hồi quy tuyến tính)</h1>
+    <p><small>Lưu ý: Dữ liệu tổng hợp phục vụ giảng dạy. Không sử dụng để đánh giá sinh viên thật.</small></p>
+    <form id="predict-form">
+      <div class="form-group">
+        <label for="hours">Giờ học (0 - 20): <span id="hours-val">6</span></label>
+        <input type="range" id="hours" min="0" max="20" step="0.5" value="6" oninput="document.getElementById('hours-val').textContent=this.value">
+      </div>
+      <div class="form-group">
+        <label for="attendance">Chuyên cần (50 - 100): <span id="att-val">80</span></label>
+        <input type="range" id="attendance" min="50" max="100" step="1" value="80" oninput="document.getElementById('att-val').textContent=this.value">
+      </div>
+      <div class="form-group">
+        <label for="assignments">Bài tập (0 - 10): <span id="ass-val">7</span></label>
+        <input type="range" id="assignments" min="0" max="10" step="1" value="7" oninput="document.getElementById('ass-val').textContent=this.value">
+      </div>
+      <div class="form-group">
+        <label for="previous">Điểm trước (0 - 10): <span id="prev-val">6.5</span></label>
+        <input type="range" id="previous" min="0" max="10" step="0.1" value="6.5" oninput="document.getElementById('prev-val').textContent=this.value">
+      </div>
+      <button type="submit" class="btn">Dự đoán</button>
+    </form>
+    <h2 id="result" style="margin-top: 1.25rem; color: #0b5cad;"></h2>
+  </div>
+</main>
+<script>
+document.getElementById("predict-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    hours_studied: parseFloat(document.getElementById("hours").value),
+    attendance: parseFloat(document.getElementById("attendance").value),
+    assignments_completed: parseInt(document.getElementById("assignments").value, 10),
+    previous_score: parseFloat(document.getElementById("previous").value),
+  };
+  const res = await fetch("/api/predict", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  document.getElementById("result").textContent = "Điểm thi dự đoán: " + data.predicted_score.toFixed(2) + "/10";
+});
+</script>
+{% endblock %}

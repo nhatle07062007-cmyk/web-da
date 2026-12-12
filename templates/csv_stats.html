@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Thống kê CSV{% endblock %}
+{% block content %}
+<main class="container" style="padding-block: 1.5rem 2.5rem;">
+  <div class="card" style="margin-bottom: 1.25rem;">
+    <h1>Phân tích thống kê dữ liệu CSV</h1>
+    <form id="upload-form" style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:end;">
+      <div>
+        <label><strong>Chọn file CSV:</strong></label>
+        <input type="file" id="csv-file" accept=".csv,text/csv" required>
+      </div>
+      <div>
+        <label><strong>Phân cách:</strong></label>
+        <select id="separator">
+          <option value="auto">Tự động</option>
+          <option value=",">Dấu phẩy (,)</option>
+          <option value=";">Dấu chấm phẩy (;)</option>
+          <option value="\t">Tab</option>
+          <option value="|">Gạch đứng (|)</option>
+        </select>
+      </div>
+      <div>
+        <label><strong>Thập phân:</strong></label>
+        <select id="decimal">
+          <option value=".">Dấu chấm (.)</option>
+          <option value=",">Dấu phẩy (,)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn">Tải lên &amp; Phân tích</button>
+    </form>
+    <p id="upload-status" style="margin-top:0.75rem; font-weight:600;"></p>
+  </div>
+
+  <div id="workspace" style="display:none;">
+    <div class="card table-wrap" style="margin-bottom: 1.25rem;">
+      <h2>1. Tóm tắt cấu trúc dữ liệu</h2>
+      <div id="summary-table"></div>
+    </div>
+
+    <div class="card table-wrap" style="margin-bottom: 1.25rem;">
+      <h2>2. Xem trước dữ liệu (20 dòng đầu)</h2>
+      <div id="preview-table"></div>
+    </div>
+
+    <div class="card table-wrap" style="margin-bottom: 1.25rem;">
+      <h2>3. Thống kê mô tả</h2>
+      <div id="stats-table"></div>
+    </div>
+
+    <div class="card">
+      <h2>4. Vẽ biểu đồ</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:end; margin-bottom:1rem;">
+        <div>
+          <label><strong>Loại biểu đồ:</strong></label>
+          <select id="chart-type">
+            <option value="hist">Histogram</option>
+            <option value="box">Boxplot</option>
+            <option value="scatter">Scatter</option>
+            <option value="line">Đường (Line)</option>
+            <option value="bar">Cột (Bar)</option>
+          </select>
+        </div>
+        <div>
+          <label><strong>Trục X:</strong></label>
+          <select id="x-col"></select>
+        </div>
+        <div>
+          <label><strong>Trục Y:</strong></label>
+          <select id="y-col"></select>
+        </div>
+        <div>
+          <label><strong>Số lớp (Bins):</strong></label>
+          <input type="number" id="bins" value="20" min="5" max="100" style="width:80px;">
+        </div>
+        <button type="button" id="draw-btn" class="btn">Vẽ biểu đồ</button>
+      </div>
+      <div id="chart-output"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+let sessionId = null;
+
+function renderTable(rows, cols) {
+  if (!rows.length) return "<p>Không có dữ liệu.</p>";
+  const headers = cols || Object.keys(rows[0]);
+  let html = "<table><thead><tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>";
+  for (const r of rows) {
+    html += "<tr>" + headers.map(h => `<td>${r[h] ?? ""}</td>`).join("") + "</tr>";
+  }
+  return html + "</tbody></table>";
+}
+
+document.getElementById("upload-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fileInput = document.getElementById("csv-file");
+  if (!fileInput.files.length) return;
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+  formData.append("separator", document.getElementById("separator").value);
+  formData.append("decimal", document.getElementById("decimal").value);
+
+  const status = document.getElementById("upload-status");
+  status.textContent = "Đang xử lý...";
+  const res = await fetch("/api/csv/upload", { method: "POST", body: formData });
+  const data = await res.json();
+  if (!res.ok) {
+    status.style.color = "#b00020";
+    status.textContent = "Lỗi: " + data.detail;
+    return;
+  }
+  sessionId = data.session_id;
+  status.style.color = "#137333";
+  status.textContent = `Đã đọc: ${data.filename} | ${data.rows} dòng | ${data.cols} cột`;
+  document.getElementById("workspace").style.display = "block";
+
+  document.getElementById("summary-table").innerHTML = renderTable(data.summary);
+  document.getElementById("preview-table").innerHTML = renderTable(data.preview, data.columns);
+
+  const xSel = document.getElementById("x-col");
+  const ySel = document.getElementById("y-col");
+  xSel.innerHTML = data.columns.map(c => `<option value="${c}">${c}</option>`).join("");
+  const yOpts = data.numeric_columns.length ? data.numeric_columns : data.columns;
+  ySel.innerHTML = yOpts.map(c => `<option value="${c}">${c}</option>`).join("");
+
+  const statsRes = await fetch("/api/csv/stats", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, columns: data.columns }),
+  });
+  const statsData = await statsRes.json();
+  document.getElementById("stats-table").innerHTML = renderTable(statsData.stats);
+});
+
+document.getElementById("draw-btn").addEventListener("click", async () => {
+  if (!sessionId) return;
+  const res = await fetch("/api/csv/chart", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      session_id: sessionId,
+      chart_type: document.getElementById("chart-type").value,
+      x_col: document.getElementById("x-col").value,
+      y_col: document.getElementById("y-col").value,
+      bins: parseInt(document.getElementById("bins").value, 10) || 20,
+    }),
+  });
+  const data = await res.json();
+  if (res.ok) {
+    document.getElementById("chart-output").innerHTML = `<img src="data:image/png;base64,${data.image_base64}" alt="Biểu đồ">`;
+  } else {
+    document.getElementById("chart-output").textContent = data.detail;
+  }
+});
+</script>
+{% endblock %}

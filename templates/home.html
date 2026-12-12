@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Trang chủ - Python Nâng Cao Hub{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="container">
+    <p class="eyebrow">LẬP TRÌNH PYTHON NÂNG CAO</p>
+    <h1>Hệ thống Ứng dụng Web Hợp nhất</h1>
+    <p>Tích hợp 4 bài thực hành vào một ứng dụng FastAPI duy nhất.</p>
+  </div>
+</header>
+<main class="container grid-2">
+  <article class="card">
+    <h2>1. Mô phỏng Định lí Giới hạn Trung tâm</h2>
+    <p>Trang web responsive trình bày video MP4 mô phỏng phân phối trung bình mẫu khi n tăng.</p>
+    <a class="btn" href="/clt">Mở Mô phỏng CLT</a>
+  </article>
+  <article class="card">
+    <h2>2. Dashboard Quản lí Điểm Sinh viên</h2>
+    <p>Phân tích điểm sinh viên với Pandas, biểu đồ Seaborn (PNG), Plotly tương tác và bộ lọc lớp.</p>
+    <a class="btn" href="/dashboard">Mở Dashboard</a>
+  </article>
+  <article class="card">
+    <h2>3. Dự đoán Điểm thi (Hồi quy tuyến tính)</h2>
+    <p>Mô hình scikit-learn dự đoán điểm thi dựa trên giờ học, chuyên cần, bài tập và điểm trước.</p>
+    <a class="btn" href="/regression">Mở Dự đoán Điểm</a>
+  </article>
+  <article class="card">
+    <h2>4. Ứng dụng Thống kê CSV</h2>
+    <p>Upload file CSV, xem tóm tắt cấu trúc, bảng dữ liệu, thống kê mô tả và vẽ 5 loại biểu đồ.</p>
+    <a class="btn" href="/csv-stats">Mở Thống kê CSV</a>
+  </article>
+</main>
+{% endblock %}
